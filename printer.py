@@ -11,8 +11,9 @@ def simplify_state(gcode_state):
     return states.get(gcode_state, "unknown")
 
 class Printer:
-    def __init__(self, name):
+    def __init__(self, name, serial):
         self.name = name
+        self.serial = serial
         self.data = {}      # this printer's memory
 
     def update(self, changes):
