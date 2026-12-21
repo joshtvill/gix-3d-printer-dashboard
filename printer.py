@@ -30,7 +30,7 @@ class Printer:
         }
 
 if __name__ == "__main__":
-    p = Printer("Bay1-X1C-1")
+    p = Printer("Bay1-X1C-1", "SN123456")
     p.update({"gcode_state": "RUNNING", "subtask_name": "bracket", "mc_remaining_time": 42})
     p.update({"mc_remaining_time": 41})
     print(p.summary())
