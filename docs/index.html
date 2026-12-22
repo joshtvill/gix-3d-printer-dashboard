@@ -16,7 +16,6 @@
     td.offline { background: #e0e0e0; }
     tr.error-row { background: #fff0f0; }
     th, td { white-space: nowrap; }
-    td.file { white-space: normal; }
     tr.bay-row th { background: #333; color: #fff; padding-top: 1rem; }
     @media (max-width: 600px) {
       body { margin: 0.5rem; }
@@ -36,7 +35,7 @@
    <table>
      <thead>
        <tr>
-         <th>Printer</th><th>Status</th><th>File</th><th>Time left</th>
+         <th>Printer</th><th>Status</th><th>Started</th><th>Time left</th>
          <th>Done at</th><th>Error</th><th>Last seen</th>
        </tr>
      </thead>
@@ -68,7 +67,13 @@
       if (!iso) {
         return "";                      // null → blank cell
       }
-      return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const date = new Date(iso);
+      const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      if (date.toDateString() === new Date().toDateString()) {
+        return time;                    // today: "3:30 PM"
+      }
+      const day = date.toLocaleDateString([], { month: "short", day: "numeric" });
+      return day + ", " + time;         // another day: "Dec 21, 3:30 PM"
     }
 
     function timeAgo(iso) {
@@ -92,7 +97,7 @@
       addCell(tr, row.name);
       const statusCell = addCell(tr, row.status);
       statusCell.className = row.status;   // e.g. class="printing" picks up the CSS color
-      addCell(tr, row.filename).className = "file";
+      addCell(tr, formatTime(row.start_time));
       const busy = row.status === "printing" || row.status === "paused";
       addCell(tr, busy && row.minutes_left != null ? row.minutes_left + " min" : "");
       addCell(tr, formatTime(row.finish_time));

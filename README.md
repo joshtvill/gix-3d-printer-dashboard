@@ -4,7 +4,9 @@ A live status board for the lab's 16 Bambu Lab printers (4 X1 Carbon, 12 P2S), v
 
 **Dashboard:** https://joshtvill.github.io/gix-3d-printer-dashboard/
 
-For each printer it shows the status, file being printed, time left, estimated finish time, errors, and when the printer last reported. Printers are grouped by bay.
+For each printer it shows the status, when the current or last print started, time left, estimated finish time, errors, and when the printer last reported. Printers are grouped by bay.
+
+File names are deliberately not shown or stored. To find your print, look for the printer you used and the time you started it.
 
 ## How it works
 
@@ -126,6 +128,20 @@ Run scripts from the project folder, because `bambu.py` finds the certificate fi
 
 If the page shows **"Collector last updated … ago"**, the collector has stopped and the whole table may be out of date.
 
+## Columns
+
+| Column | Meaning |
+|---|---|
+| Started | When the current or last print began. Recorded by the collector when it sees a print start; the printers don't report it |
+| Time left | Printer's estimate, shown only while printing or paused |
+| Done at | Estimated finish time, shown only while printing |
+| Error | Printer error code, shown only for real failures |
+| Last seen | When the collector last heard from the printer |
+
+Times are shown in the viewer's time zone. Times on a different day include the date, for example `Dec 21, 3:30 PM`.
+
+On phones, Time left and Last seen are hidden to save space.
+
 ## Security
 
 | Secret | Where it lives | Never in Git |
@@ -138,6 +154,7 @@ If the page shows **"Collector last updated … ago"**, the collector has stoppe
 - **The public page can't change anything.** The database only lets the publishable key read; writes are refused.
 - **The collector can't print or control printers.** The only message it sends asks for a status report.
 - **Printer connections are checked.** `bambu.py` only accepts a certificate signed by Bambu Lab and issued to that printer's serial number, so another device can't pretend to be a printer.
+- **File names are never collected.** The collector doesn't send them, and the database has no column for them, so nothing a user names a file can appear publicly.
 - **Keep Developer Mode off** on the printers.
 - If an access code leaks, regenerate it on the printer and update `config.json`.
 
@@ -168,6 +185,7 @@ The printer shows `offline`. Look up the new IP on the printer's screen, update 
 ## Known limits
 
 - The collector must be started by hand. Running it automatically on an always-on lab computer needs IT approval.
+- **Start times are only known if the collector was running when the print started.** After the collector starts or restarts, printers show a blank Started until their next print. Start times are kept in the collector's memory only.
 - Printer IPs are not reserved, so an IP change needs a manual `config.json` update.
 - HMS maintenance notices, like calibration reminders, are not shown on the dashboard yet.
 - Removing a printer from `config.json` leaves its row in Supabase. Delete it in Table Editor.
