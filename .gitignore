@@ -2,3 +2,4 @@ __pycache__/
 config.json
 sample_*.json
 *.log
+database.json
