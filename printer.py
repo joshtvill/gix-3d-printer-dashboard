@@ -1,6 +1,7 @@
 import time
 from datetime import datetime, timedelta, timezone
 
+CANCELLED = 0x0300400C   # print_error when someone cancels a print (50348044)
 
 def simplify_state(gcode_state):
     """Return 'open'   , 'printing', 'paused', 'error', or 'unknown'."""
@@ -23,6 +24,13 @@ class Printer:
         self.last_seen = None
         self.data = {}      # this printer's memory
 
+    def status(self):
+        """The dashboard status, using both gcode_state and print_error."""
+        base_status = simplify_state(self.data.get("gcode_state"))
+        if base_status == "error" and self.data.get("print_error") == CANCELLED:
+            return "cancelled"
+        return base_status
+
     def update(self, changes):
         """Merge a partial message into self.data."""
         self.data.update(changes)
@@ -37,17 +45,16 @@ class Printer:
     def finish_time(self):
         """Return e.g. '2023-10-01T14:30:00Z', or None if not printing."""
         minutes = self.data.get("mc_remaining_time")
-        if simplify_state(self.data.get("gcode_state")) != "printing" or minutes is None:
+        if self.status() != "printing" or minutes is None:
             return None
         return (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
 
     def error(self):
-        """Return a print_error, or None if there's no problem."""
+        """Return an error message, or None if there's no error or the print was cancelled."""
         code = self.data.get("print_error", 0)
-        if code != 0:
-            return f"Error {code}"
-        else:
+        if code in (0, CANCELLED):
             return None
+        return f"Error {code}"
 
     def last_seen_iso(self):
         """Return last_seen as an ISO timestamp, or None if never seen."""
@@ -60,7 +67,7 @@ class Printer:
         if self.is_online():
             return {
                 "name": self.name,
-                "status": simplify_state(self.data.get("gcode_state")),
+                "status": self.status(),
                 "filename": self.data.get("subtask_name"),
                 "minutes_left": self.data.get("mc_remaining_time"),
                 "finish_time": self.finish_time(),
@@ -90,3 +97,11 @@ if __name__ == "__main__":
     print(p.summary())
     never = Printer("Never-Connected", "SN0", bay=None, position=None)
     print(never.summary())    # should show last_seen: None
+    
+    c = Printer("Cancelled-Test", "SN1")
+    c.update({"gcode_state": "FAILED", "print_error": 50348044})
+    print(c.summary())    # status "cancelled", error None
+
+    f = Printer("Failed-Test", "SN2")
+    f.update({"gcode_state": "FAILED", "print_error": 12345})
+    print(f.summary())    # status "error", error "Error 12345"
