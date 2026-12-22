@@ -19,6 +19,7 @@
 </head>
 <body>
   <h1>GIX 3D Printer Status</h1>
+    <p id="message"></p>
   <table>
     <thead>
       <tr>
@@ -30,16 +31,17 @@
   </table>
 
   <script>
-    const rows = [
-      { name: "Shiitake", status: "printing", filename: "bracket", minutes_left: 41,
-        finish_time: "2026-12-22T23:30:00+00:00", error: null, last_seen: "2026-12-22T22:49:00+00:00" },
-      { name: "Undercling Hold", status: "finished", filename: "Embosser_Body", minutes_left: 0,
-        finish_time: null, error: null, last_seen: "2026-12-22T22:49:00+00:00" },
-      { name: "Test3", status: "error", filename: "testfile.gcode", minutes_left: null,
-        finish_time: null, error: "Error 50348044", last_seen: "2026-12-22T22:49:00+00:00" },
-      { name: "OfflinePrinter", status: "offline", filename: null, minutes_left: null,
-        finish_time: null, error: null, last_seen: null }
-    ];
+    const SUPABASE_URL = "https://qkjlwmomtbykkgvcibdo.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_sRHY1HSM3Y9TbzJZE4nMyQ_c1JLqFwG";
+
+    async function loadPrinters() {
+      const url = SUPABASE_URL + "/rest/v1/printers?select=*&order=name";
+      const response = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
+      if (!response.ok) {
+        throw new Error("Supabase returned " + response.status);
+      }
+      return await response.json();
+    }
 
     function addCell(tr, text) {
       const td = document.createElement("td");
@@ -67,9 +69,23 @@
     }
 
     const tbody = document.getElementById("printer-rows");
-    for (const row of rows) {
-      tbody.appendChild(makeRow(row));
+    async function refresh() {
+      try {
+        const rows = await loadPrinters();
+        tbody.replaceChildren();  // clear old rows
+        document.getElementById("message").textContent = "";        
+        for (const row of rows) {
+          const tr = makeRow(row);
+          tbody.appendChild(tr);
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById("message").textContent = "Failed to load printer data.";
+      }
     }
+
+    refresh();                      // once when the page opens
+    setInterval(refresh, 30000);    // then every 30,000 milliseconds = 30 seconds
   </script>
 </body>
 </html>
