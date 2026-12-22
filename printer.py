@@ -27,8 +27,8 @@ class Printer:
     def status(self):
         """The dashboard status, using both gcode_state and print_error."""
         base_status = simplify_state(self.data.get("gcode_state"))
-        if base_status == "error" and self.data.get("print_error") == CANCELLED:
-            return "cancelled"
+        if base_status == "error" and self.data.get("print_error", 0) in (0, CANCELLED):
+            return "stopped"
         return base_status
 
     def update(self, changes):
@@ -50,7 +50,7 @@ class Printer:
         return (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
 
     def error(self):
-        """Return an error message, or None if there's no error or the print was cancelled."""
+        """Return an error message, or None if there's no error, or the stop was cancelled or cleared."""
         code = self.data.get("print_error", 0)
         if code in (0, CANCELLED):
             return None
@@ -98,9 +98,13 @@ if __name__ == "__main__":
     never = Printer("Never-Connected", "SN0", bay=None, position=None)
     print(never.summary())    # should show last_seen: None
     
-    c = Printer("Cancelled-Test", "SN1")
+    c = Printer("Cancel-Code-Test", "SN1")
     c.update({"gcode_state": "FAILED", "print_error": 50348044})
-    print(c.summary())    # status "cancelled", error None
+    print(c.summary())    # status "stopped", error None
+
+    d = Printer("Stopped-Test", "SN3")
+    d.update({"gcode_state": "FAILED", "print_error": 0})
+    print(d.summary())    # status "stopped", error None
 
     f = Printer("Failed-Test", "SN2")
     f.update({"gcode_state": "FAILED", "print_error": 12345})

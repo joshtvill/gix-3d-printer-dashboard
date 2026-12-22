@@ -119,7 +119,7 @@ Run scripts from the project folder, because `bambu.py` finds the certificate fi
 | printing | Blue | Printing, or preparing to print |
 | open | Green | Idle |
 | finished | Green | Last print completed. Stays until the next print starts, even after the part is removed |
-| cancelled | Green | Last print was cancelled. Stays until the next print starts |
+| stopped | Green | Last print was cancelled or failed, and the message was cleared on the printer. Stays until the next print starts |
 | paused | Orange | Paused; someone should check it |
 | error | Red | Last print failed. The Error column shows the code |
 | offline | Gray | No data from this printer for 2 minutes |
