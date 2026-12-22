@@ -15,20 +15,32 @@
     td.error { background: #f8c8c8; }
     td.offline { background: #e0e0e0; }
     tr.error-row { background: #fff0f0; }
+    td { overflow-wrap: anywhere; }
+    @media (max-width: 600px) {
+      body { margin: 0.5rem; }
+      th, td { padding: 0.4rem; font-size: 0.9rem; }
+
+      /* Hide columns 4 and 7 (Time left, Last seen) */
+      th:nth-child(4), td:nth-child(4),
+      th:nth-child(7), td:nth-child(7) { display: none; }
+    }
+    .table-wrap { overflow-x: auto; }
   </style>
 </head>
 <body>
   <h1>GIX 3D Printer Status</h1>
   <p id="message"></p>
-  <table>
-    <thead>
-      <tr>
-        <th>Printer</th><th>Status</th><th>File</th><th>Time left</th>
-        <th>Done at</th><th>Error</th><th>Last seen</th>
-      </tr>
-    </thead>
-    <tbody id="printer-rows"></tbody>
-  </table>
+  <div class="table-wrap">
+   <table>
+     <thead>
+       <tr>
+         <th>Printer</th><th>Status</th><th>File</th><th>Time left</th>
+         <th>Done at</th><th>Error</th><th>Last seen</th>
+       </tr>
+     </thead>
+     <tbody id="printer-rows"></tbody>
+   </table>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://qkjlwmomtbykkgvcibdo.supabase.co";
