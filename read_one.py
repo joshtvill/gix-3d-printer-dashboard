@@ -28,6 +28,8 @@ def on_message(client, userdata, msg):
     print(my_printer.summary())
     print("Fields received:", len(changes))
 
+
+# NON-SECURE TLS for testing only. In production, use a proper CA cert.
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
 client.username_pw_set("bblp", printer["access_code"])
 client.tls_set(cert_reqs=ssl.CERT_NONE)   # testing only

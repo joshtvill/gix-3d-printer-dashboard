@@ -1,9 +1,9 @@
 import json
-import ssl
 import time
 import paho.mqtt.client as mqtt
 from printer import Printer
 from supabase import create_client
+from bambu import BambuClient, make_ssl_context
 
 with open("config.json") as f:
     configs = json.load(f)
@@ -26,10 +26,9 @@ def on_message(client, userdata, msg):
 
 def make_client(cfg, printer):
     """Create, configure, and return an MQTT client for one printer."""
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, userdata=printer)
+    client = BambuClient(cfg["serial"], mqtt.CallbackAPIVersion.VERSION2, userdata=printer)
     client.username_pw_set("bblp", cfg["access_code"])
-    client.tls_set(cert_reqs=ssl.CERT_NONE)   # testing only
-    client.tls_insecure_set(True)
+    client.tls_set_context(make_ssl_context())
     client.on_connect = on_connect
     client.on_message = on_message
     return client
