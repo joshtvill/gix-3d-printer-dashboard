@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GIX 3D Printer Status</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #ddd; padding: 0.5rem 0.75rem; text-align: left; }
+    th { background: #f4f4f4; }
+    td.printing { background: #cfe2ff; }
+    td.open, td.finished { background: #c8f0c8; }
+    td.paused { background: #ffe0b2; }
+    td.error { background: #f8c8c8; }
+    td.offline { background: #e0e0e0; }
+    tr.error-row { background: #fff0f0; }
+  </style>
+</head>
+<body>
+  <h1>GIX 3D Printer Status</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Printer</th><th>Status</th><th>File</th><th>Time left</th>
+        <th>Done at</th><th>Error</th><th>Last seen</th>
+      </tr>
+    </thead>
+    <tbody id="printer-rows"></tbody>
+  </table>
+
+  <script>
+    const rows = [
+      { name: "Shiitake", status: "printing", filename: "bracket", minutes_left: 41,
+        finish_time: "2026-12-22T23:30:00+00:00", error: null, last_seen: "2026-12-22T22:49:00+00:00" },
+      { name: "Undercling Hold", status: "finished", filename: "Embosser_Body", minutes_left: 0,
+        finish_time: null, error: null, last_seen: "2026-12-22T22:49:00+00:00" },
+      { name: "Test3", status: "error", filename: "testfile.gcode", minutes_left: null,
+        finish_time: null, error: "Error 50348044", last_seen: "2026-12-22T22:49:00+00:00" },
+      { name: "OfflinePrinter", status: "offline", filename: null, minutes_left: null,
+        finish_time: null, error: null, last_seen: null }
+    ];
+
+    function addCell(tr, text) {
+      const td = document.createElement("td");
+      td.textContent = text ?? "";   // ?? means "if null, use this instead"
+      tr.appendChild(td);
+      return td;
+    }
+
+    function makeRow(row) {
+      const tr = document.createElement("tr");
+      addCell(tr, row.name);
+      const statusCell = addCell(tr, row.status);
+      statusCell.className = row.status;   // e.g. class="printing" picks up the CSS color
+      addCell(tr, row.filename);
+      const busy = row.status === "printing" || row.status === "paused";
+      addCell(tr, busy && row.minutes_left != null ? row.minutes_left + " min" : "");
+      addCell(tr, row.finish_time);
+      addCell(tr, row.error);
+      addCell(tr, row.last_seen);
+      if (row.error) {
+        tr.className = "error-row";
+      }
+
+      return tr;
+    }
+
+    const tbody = document.getElementById("printer-rows");
+    for (const row of rows) {
+      tbody.appendChild(makeRow(row));
+    }
+  </script>
+</body>
+</html>
