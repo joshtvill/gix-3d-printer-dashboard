@@ -19,7 +19,7 @@
 </head>
 <body>
   <h1>GIX 3D Printer Status</h1>
-    <p id="message"></p>
+  <p id="message"></p>
   <table>
     <thead>
       <tr>
@@ -50,6 +50,29 @@
       return td;
     }
 
+    function formatTime(iso) {
+      if (!iso) {
+        return "";                      // null → blank cell
+      }
+      return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+
+    function timeAgo(iso) {
+      if (!iso) {
+        return "never";
+      }
+      const seconds = (Date.now() - new Date(iso)) / 1000;
+      if (seconds < 60) {
+        return "just now";
+      } else if (seconds < 3600) {
+        return Math.floor(seconds / 60) + " min ago";
+      } else if (seconds < 86400) {
+        return Math.floor(seconds / 3600) + " hr ago";
+      } else {
+        return Math.floor(seconds / 86400) + " days ago";
+      }
+    }
+
     function makeRow(row) {
       const tr = document.createElement("tr");
       addCell(tr, row.name);
@@ -58,9 +81,9 @@
       addCell(tr, row.filename);
       const busy = row.status === "printing" || row.status === "paused";
       addCell(tr, busy && row.minutes_left != null ? row.minutes_left + " min" : "");
-      addCell(tr, row.finish_time);
+      addCell(tr, formatTime(row.finish_time));
       addCell(tr, row.error);
-      addCell(tr, row.last_seen);
+      addCell(tr, timeAgo(row.last_seen));
       if (row.error) {
         tr.className = "error-row";
       }
@@ -73,10 +96,20 @@
       try {
         const rows = await loadPrinters();
         tbody.replaceChildren();  // clear old rows
-        document.getElementById("message").textContent = "";        
+        if (rows.length === 0) {
+          document.getElementById("message").textContent = "No printers found.";
+          return;      
+        }
         for (const row of rows) {
           const tr = makeRow(row);
           tbody.appendChild(tr);
+        }
+        const newestUpdated = new Date(Math.max(...rows.map(r => new Date(r.updated_at))));
+        const minutesSinceUpdate = (Date.now() - newestUpdated) / 60000;
+        if (minutesSinceUpdate > 2) {
+          document.getElementById("message").textContent = `⚠ Collector last updated ${timeAgo(newestUpdated.toISOString())}. Data may be out of date.`;
+        } else {
+          document.getElementById("message").textContent = "";
         }
       } catch (err) {
         console.error(err);
