@@ -40,13 +40,10 @@ class Printer:
         return (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
 
     def error(self):
-        """Return an error description, or None if there's no problem."""
+        """Return a print_error, or None if there's no problem."""
         code = self.data.get("print_error", 0)
-        hms = self.data.get("hms", [])
         if code != 0:
             return f"Error {code}"
-        elif len(hms) > 0:
-            return f"{len(hms)} warning(s)"
         else:
             return None
 

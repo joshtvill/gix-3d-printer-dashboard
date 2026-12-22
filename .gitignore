@@ -3,3 +3,4 @@ config.json
 sample_*.json
 *.log
 database.json
+printer_inventory.csv
