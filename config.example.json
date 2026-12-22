@@ -1,12 +1,16 @@
 [
   {
     "name": "Printer-1",
+    "bay": 1,
+    "position": 1,
     "ip": "192.168.1.50",
     "serial": "YOUR_SERIAL_NUMBER",
     "access_code": "YOUR_ACCESS_CODE"
   },
   {
     "name": "Printer-2",
+    "bay": 1,
+    "position": 2,
     "ip": "192.168.1.51",
     "serial": "YOUR_SERIAL_NUMBER",
     "access_code": "YOUR_ACCESS_CODE"

@@ -15,8 +15,10 @@ def simplify_state(gcode_state):
     return states.get(gcode_state, "unknown")
 
 class Printer:
-    def __init__(self, name, serial):
+    def __init__(self, name, serial, bay=None, position=None):
         self.name = name
+        self.bay = bay
+        self.position = position
         self.serial = serial
         self.last_seen = None
         self.data = {}      # this printer's memory
@@ -63,7 +65,9 @@ class Printer:
                 "minutes_left": self.data.get("mc_remaining_time"),
                 "finish_time": self.finish_time(),
                 "error": self.error(),
-                "last_seen": self.last_seen_iso()
+                "last_seen": self.last_seen_iso(),
+                "bay": self.bay,
+                "position": self.position
             }
         else:
             return {
@@ -73,14 +77,16 @@ class Printer:
                 "minutes_left": None,
                 "finish_time": None,
                 "error": None,
-                "last_seen": self.last_seen_iso()
+                "last_seen": self.last_seen_iso(),
+                "bay": self.bay,
+                "position": self.position
             }
 
 if __name__ == "__main__":
-    p = Printer("Bay1-X1C-1", "SN123456")
+    p = Printer("Bay1-X1C-1", "SN123456", bay=1, position=1)
     p.update({"gcode_state": "RUNNING", "subtask_name": "bracket", "mc_remaining_time": 42})
     p.update({"mc_remaining_time": 41})
     p.last_seen = time.time() - 300
     print(p.summary())
-    never = Printer("Never-Connected", "SN0")
+    never = Printer("Never-Connected", "SN0", bay=None, position=None)
     print(never.summary())    # should show last_seen: None

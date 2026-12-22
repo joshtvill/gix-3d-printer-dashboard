@@ -32,7 +32,7 @@ def make_client(cfg, printer):
 printers = []
 clients = []
 for cfg in configs:
-    printer = Printer(cfg["name"], cfg["serial"])
+    printer = Printer(cfg["name"], cfg["serial"], cfg["bay"], cfg["position"])
     client = make_client(cfg, printer)
     clients.append(client)
     try:

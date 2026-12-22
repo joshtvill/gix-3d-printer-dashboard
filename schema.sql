@@ -9,6 +9,8 @@ create table printers (
   finish_time   timestamptz,
   error         text,
   last_seen     timestamptz,
+  bay           integer,
+  position      integer,
   updated_at    timestamptz default now()
 );
 

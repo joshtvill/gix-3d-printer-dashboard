@@ -17,6 +17,7 @@
     tr.error-row { background: #fff0f0; }
     th, td { white-space: nowrap; }
     td.file { white-space: normal; }
+    tr.bay-row th { background: #333; color: #fff; padding-top: 1rem; }
     @media (max-width: 600px) {
       body { margin: 0.5rem; }
       th, td { padding: 0.4rem; font-size: 0.9rem; }
@@ -48,7 +49,7 @@
     const SUPABASE_KEY = "sb_publishable_sRHY1HSM3Y9TbzJZE4nMyQ_c1JLqFwG";
 
     async function loadPrinters() {
-      const url = SUPABASE_URL + "/rest/v1/printers?select=*&order=name";
+      const url = SUPABASE_URL + "/rest/v1/printers?select=*&order=bay,position";
       const response = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
       if (!response.ok) {
         throw new Error("Supabase returned " + response.status);
@@ -104,6 +105,16 @@
       return tr;
     }
 
+    function makeBayRow(bay) {
+      const tr = document.createElement("tr");
+      tr.className = "bay-row";
+      const th = document.createElement("th");
+      th.colSpan = 7;
+      th.textContent = bay != null ? "Bay " + bay : "No bay assigned";
+      tr.appendChild(th);
+      return tr;
+    }
+
     const tbody = document.getElementById("printer-rows");
     async function refresh() {
       try {
@@ -113,9 +124,13 @@
           document.getElementById("message").textContent = "No printers found.";
           return;      
         }
+        let lastBay;
         for (const row of rows) {
-          const tr = makeRow(row);
-          tbody.appendChild(tr);
+          if (row.bay !== lastBay) {
+            tbody.appendChild(makeBayRow(row.bay));
+            lastBay = row.bay;
+          }
+          tbody.appendChild(makeRow(row));
         }
         const newestUpdated = new Date(Math.max(...rows.map(r => new Date(r.updated_at))));
         const minutesSinceUpdate = (Date.now() - newestUpdated) / 60000;
