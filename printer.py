@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 
 def simplify_state(gcode_state):
@@ -33,21 +33,16 @@ class Printer:
         return time.time() - self.last_seen < timeout
 
     def finish_time(self):
-        """Return e.g. '4:35 PM', or None if not printing."""
+        """Return e.g. '2023-10-01T14:30:00Z', or None if not printing."""
         minutes = self.data.get("mc_remaining_time")
-        # 1. If the status isn't "printing", or minutes is None, return None
-        # 2. Otherwise: (now + minutes).strftime("%I:%M %p")
-        if self.data.get("gcode_state") not in ["RUNNING","PREPARE"] or minutes is None:
+        if simplify_state(self.data.get("gcode_state")) != "printing" or minutes is None:
             return None
-        return (datetime.now() + timedelta(minutes=minutes)).strftime("%I:%M %p")
+        return (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
 
     def error(self):
         """Return an error description, or None if there's no problem."""
         code = self.data.get("print_error", 0)
         hms = self.data.get("hms", [])
-        # 1. If code is nonzero, return something like f"Error {code}"
-        # 2. Else if hms has items, return something like f"{len(hms)} warning(s)"
-        # 3. Otherwise return None
         if code != 0:
             return f"Error {code}"
         elif len(hms) > 0:
@@ -55,8 +50,14 @@ class Printer:
         else:
             return None
 
+    def last_seen_iso(self):
+        """Return last_seen as an ISO timestamp, or None if never seen."""
+        if self.last_seen is None:
+            return None
+        return datetime.fromtimestamp(self.last_seen, timezone.utc).isoformat()
+
     def summary(self):
-        """Return a dict: name, status, filename, minutes_left.""" 
+        """Return a dict: name, status, filename, minutes_left, finish_time, error, last_seen.""" 
         if self.is_online():
             return {
                 "name": self.name,
@@ -64,7 +65,8 @@ class Printer:
                 "filename": self.data.get("subtask_name"),
                 "minutes_left": self.data.get("mc_remaining_time"),
                 "finish_time": self.finish_time(),
-                "error": self.error()
+                "error": self.error(),
+                "last_seen": self.last_seen_iso()
             }
         else:
             return {
@@ -73,7 +75,8 @@ class Printer:
                 "filename": None,
                 "minutes_left": None,
                 "finish_time": None,
-                "error": None
+                "error": None,
+                "last_seen": self.last_seen_iso()
             }
 
 if __name__ == "__main__":
@@ -82,3 +85,5 @@ if __name__ == "__main__":
     p.update({"mc_remaining_time": 41})
     p.last_seen = time.time() - 300
     print(p.summary())
+    never = Printer("Never-Connected", "SN0")
+    print(never.summary())    # should show last_seen: None
