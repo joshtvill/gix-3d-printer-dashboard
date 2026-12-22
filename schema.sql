@@ -4,7 +4,7 @@
 create table printers (
   name          text primary key,
   status        text not null,
-  filename      text,
+  start_time    timestamptz,
   minutes_left  integer,
   finish_time   timestamptz,
   error         text,
