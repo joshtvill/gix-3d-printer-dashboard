@@ -15,7 +15,8 @@
     td.error { background: #f8c8c8; }
     td.offline { background: #e0e0e0; }
     tr.error-row { background: #fff0f0; }
-    td { overflow-wrap: anywhere; }
+    th, td { white-space: nowrap; }
+    td.file { white-space: normal; }
     @media (max-width: 600px) {
       body { margin: 0.5rem; }
       th, td { padding: 0.4rem; font-size: 0.9rem; }
@@ -90,7 +91,7 @@
       addCell(tr, row.name);
       const statusCell = addCell(tr, row.status);
       statusCell.className = row.status;   // e.g. class="printing" picks up the CSS color
-      addCell(tr, row.filename);
+      addCell(tr, row.filename).className = "file";
       const busy = row.status === "printing" || row.status === "paused";
       addCell(tr, busy && row.minutes_left != null ? row.minutes_left + " min" : "");
       addCell(tr, formatTime(row.finish_time));
