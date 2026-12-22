@@ -1,3 +1,7 @@
+import time
+from datetime import datetime, timedelta
+
+
 def simplify_state(gcode_state):
     """Return 'open'   , 'printing', 'paused', 'error', or 'unknown'."""
     states = {
@@ -14,23 +18,67 @@ class Printer:
     def __init__(self, name, serial):
         self.name = name
         self.serial = serial
+        self.last_seen = None
         self.data = {}      # this printer's memory
 
     def update(self, changes):
         """Merge a partial message into self.data."""
         self.data.update(changes)
+        self.last_seen = time.time()   # update timestamp whenever we get a message
+
+    def is_online(self, timeout=120):
+        """True if a message arrived in the last `timeout` seconds."""
+        if self.last_seen is None:
+            return False
+        return time.time() - self.last_seen < timeout
+
+    def finish_time(self):
+        """Return e.g. '4:35 PM', or None if not printing."""
+        minutes = self.data.get("mc_remaining_time")
+        # 1. If the status isn't "printing", or minutes is None, return None
+        # 2. Otherwise: (now + minutes).strftime("%I:%M %p")
+        if self.data.get("gcode_state") not in ["RUNNING","PREPARE"] or minutes is None:
+            return None
+        return (datetime.now() + timedelta(minutes=minutes)).strftime("%I:%M %p")
+
+    def error(self):
+        """Return an error description, or None if there's no problem."""
+        code = self.data.get("print_error", 0)
+        hms = self.data.get("hms", [])
+        # 1. If code is nonzero, return something like f"Error {code}"
+        # 2. Else if hms has items, return something like f"{len(hms)} warning(s)"
+        # 3. Otherwise return None
+        if code != 0:
+            return f"Error {code}"
+        elif len(hms) > 0:
+            return f"{len(hms)} warning(s)"
+        else:
+            return None
 
     def summary(self):
-        """Return a dict: name, status, filename, minutes_left."""
-        return {
-            "name": self.name,
-            "status": simplify_state(self.data.get("gcode_state")),
-            "filename": self.data.get("subtask_name"),
-            "minutes_left": self.data.get("mc_remaining_time")
-        }
+        """Return a dict: name, status, filename, minutes_left.""" 
+        if self.is_online():
+            return {
+                "name": self.name,
+                "status": simplify_state(self.data.get("gcode_state")),
+                "filename": self.data.get("subtask_name"),
+                "minutes_left": self.data.get("mc_remaining_time"),
+                "finish_time": self.finish_time(),
+                "error": self.error()
+            }
+        else:
+            return {
+                "name": self.name,
+                "status": "offline",
+                "filename": None,
+                "minutes_left": None,
+                "finish_time": None,
+                "error": None
+            }
 
 if __name__ == "__main__":
     p = Printer("Bay1-X1C-1", "SN123456")
     p.update({"gcode_state": "RUNNING", "subtask_name": "bracket", "mc_remaining_time": 42})
     p.update({"mc_remaining_time": 41})
+    p.last_seen = time.time() - 300
     print(p.summary())
